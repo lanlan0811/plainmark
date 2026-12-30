@@ -173,7 +173,17 @@ export function reorderBlocks(
   const pieces = order.map((i) => {
     const b = blocks[i]!;
     // 去掉尾部换行，统一由 join 补空行
-    return src.slice(b.start, b.end).replace(/\n+$/, "");
+    let piece = src.slice(b.start, b.end).replace(/\n+$/, "");
+    // 块之间可能有 markdown-it 不渲染成块的源码（如链接引用定义 `[id]: url`），
+    // 它们不在任何块的区间里，但必须随前一个块一起保留，否则重排会静默丢失。
+    const next = blocks[i + 1];
+    if (next) {
+      const gap = src.slice(b.end, next.start);
+      if (gap.trim()) {
+        piece += "\n\n" + gap.replace(/^\n+/, "").replace(/\n+$/, "");
+      }
+    }
+    return piece;
   });
 
   return head + pieces.join("\n\n") + "\n" + tail.replace(/^\n+/, "");
